@@ -27,6 +27,7 @@ export class CropReportsService {
     crop: string;
     symptoms: string;
     location: string;
+    ward: string;
     possibleCause?: string;
   }) {
     //Match the reported crop and symptoms to preliminary advisory rule.

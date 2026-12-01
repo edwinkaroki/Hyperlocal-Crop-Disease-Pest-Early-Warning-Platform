@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'38994d7c9ce1a7036a77d5699d6d27547b446fcae0f5cd1d6a91180125d39368'>;
+  StorageHashBase<'ddc1b20255ae0a9dd710f51f2aab247ef59b4b1f7184b156dae3b3df728e06ef'>;
 export type ExecutionHash =
   ExecutionHashBase<'0f3f4a183eb4ff42b52bfaaeae6923b5479f4c002fd79e531974dfd6de3849cf'>;
 export type ProfileHash =
@@ -311,6 +311,7 @@ export namespace Models {
     location: FieldOutputTypes['public']['CropReport']['location'];
     possibleCause: FieldOutputTypes['public']['CropReport']['possibleCause'];
     symptoms: FieldOutputTypes['public']['CropReport']['symptoms'];
+    ward: FieldOutputTypes['public']['CropReport']['ward'];
     readonly [RelationKeys]?: never;
   };
   export type public_Post = {
@@ -400,6 +401,12 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly symptoms: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ward: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
@@ -585,6 +592,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly ward: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
             };
             readonly relations: Record<string, never>;
             readonly storage: {
@@ -597,6 +608,7 @@ type ContractBase = Omit<
                 readonly location: { readonly column: 'location' };
                 readonly possibleCause: { readonly column: 'possibleCause' };
                 readonly symptoms: { readonly column: 'symptoms' };
+                readonly ward: { readonly column: 'ward' };
               };
             };
           };

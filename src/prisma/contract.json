@@ -67,6 +67,13 @@
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
+              },
+              "ward": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {},
@@ -89,6 +96,9 @@
                 },
                 "symptoms": {
                   "column": "symptoms"
+                },
+                "ward": {
+                  "column": "ward"
                 }
               },
               "namespaceId": "public",
@@ -333,6 +343,11 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "ward": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
                 }
               },
               "foreignKeys": [],
@@ -497,7 +512,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "38994d7c9ce1a7036a77d5699d6d27547b446fcae0f5cd1d6a91180125d39368"
+    "storageHash": "ddc1b20255ae0a9dd710f51f2aab247ef59b4b1f7184b156dae3b3df728e06ef"
   },
   "execution": {
     "executionHash": "0f3f4a183eb4ff42b52bfaaeae6923b5479f4c002fd79e531974dfd6de3849cf",
