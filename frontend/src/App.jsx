@@ -1,0 +1,262 @@
+import { useEffect, useState } from 'react';
+import './App.css';
+
+const emptyForm = {
+  crop: '',
+  symptoms: '',
+  location: '',
+  ward: '',
+};
+
+function App() {
+  const [form, setForm] = useState(emptyForm);
+  const [wardFilter, setWardFilter] = useState('');
+  const [reports, setReports] = useState([]);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function loadReports(ward = '') {
+    setLoading(true);
+    setError('');
+
+    try {
+      const query = ward ? `?ward=${encodeURIComponent(ward)}` : '';
+      const response = await fetch(`/api/crop-reports${query}`);
+
+      if (!response.ok) {
+        throw new Error('Could not load reports. Please try again.');
+      }
+
+      setReports(await response.json());
+    } catch (err) {
+      setError(err.message || 'Could not connect to the server.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadReports();
+  }, []);
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setMessage('');
+    setError('');
+
+    try {
+      const response = await fetch('/api/crop-reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          Array.isArray(result.message)
+            ? result.message.join(', ')
+            : result.message || 'Could not submit the report.',
+        );
+      }
+
+      setMessage('Report submitted successfully.');
+      setForm(emptyForm);
+      await loadReports(wardFilter);
+    } catch (err) {
+      setError(err.message || 'Could not connect to the server.');
+    }
+  }
+
+  function handleFilter(event) {
+    event.preventDefault();
+    loadReports(wardFilter.trim());
+  }
+
+  return (
+    <main className="page-shell">
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="Shamba Alert home">
+          <span className="brand-mark">SA</span>
+          <span>Shamba Alert</span>
+        </a>
+        <span className="topbar-note">Local crop health reports</span>
+      </header>
+
+      <section className="hero">
+        <div className="hero-copy">
+          <p className="eyebrow">EARLY WARNING FOR FARMERS</p>
+          <h1>Spot a crop problem?<br /><span>Report it early.</span></h1>
+          <p className="hero-description">
+            Share what you’re seeing in your field and check reports from
+            farmers in your ward.
+          </p>
+          <div className="hero-tags">
+            <span>Potato</span>
+            <span>Maize</span>
+            <span>Community reports</span>
+          </div>
+        </div>
+        <div className="hero-art" aria-hidden="true">
+          <div className="sun" />
+          <div className="field field-back" />
+          <div className="field field-front" />
+          <div className="sprout sprout-one">✦</div>
+          <div className="sprout sprout-two">✦</div>
+          <div className="art-label">GROW<br />TOGETHER</div>
+        </div>
+      </section>
+
+      <section className="content-grid">
+        <section className="card form-card">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">FIELD REPORT</p>
+              <h2>Tell us what you see</h2>
+            </div>
+            <span className="step-badge">01</span>
+          </div>
+
+          <form onSubmit={handleSubmit}>
+            <label>
+              Crop
+              <input
+                name="crop"
+                value={form.crop}
+                onChange={handleChange}
+                placeholder="e.g. Potato"
+                maxLength={500}
+                required
+              />
+            </label>
+
+            <label>
+              Symptoms
+              <textarea
+                name="symptoms"
+                value={form.symptoms}
+                onChange={handleChange}
+                placeholder="Describe the signs on the plant"
+                rows="4"
+                maxLength={500}
+                required
+              />
+            </label>
+
+            <div className="form-row">
+              <label>
+                Town or area
+                <input
+                  name="location"
+                  value={form.location}
+                  onChange={handleChange}
+                  placeholder="e.g. Nyeri"
+                  maxLength={500}
+                  required
+                />
+              </label>
+              <label>
+                Ward
+                <input
+                  name="ward"
+                  value={form.ward}
+                  onChange={handleChange}
+                  placeholder="e.g. Kamakwa"
+                  maxLength={500}
+                  required
+                />
+              </label>
+            </div>
+
+            {message && <p className="notice success">{message}</p>}
+            {error && <p className="notice error">{error}</p>}
+
+            <button className="primary-button" type="submit">
+              Send crop report <span aria-hidden="true">→</span>
+            </button>
+            <p className="form-footnote">
+              Advice is preliminary. Contact an agricultural extension officer
+              for confirmation.
+            </p>
+          </form>
+        </section>
+
+        <section className="card reports-card">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">COMMUNITY WATCH</p>
+              <h2>Recent reports</h2>
+            </div>
+            <span className="report-count">{reports.length} reports</span>
+          </div>
+
+          <form className="filter-form" onSubmit={handleFilter}>
+            <label htmlFor="ward-filter">Filter by ward</label>
+            <div className="filter-controls">
+              <input
+                id="ward-filter"
+                value={wardFilter}
+                onChange={(event) => setWardFilter(event.target.value)}
+                placeholder="Enter a ward"
+              />
+              <button className="filter-button" type="submit">Filter</button>
+              <button
+                className="clear-button"
+                type="button"
+                onClick={() => {
+                  setWardFilter('');
+                  loadReports('');
+                }}
+              >
+                Clear
+              </button>
+            </div>
+          </form>
+
+          {loading && <p className="empty-state">Loading reports…</p>}
+          {!loading && reports.length === 0 && (
+            <p className="empty-state">No reports found for this ward yet.</p>
+          )}
+
+          <div className="report-list">
+            {reports.map((report) => (
+              <article className="report-item" key={report.id}>
+                <div className="report-topline">
+                  <span className="crop-pill">{report.crop}</span>
+                  <time>{new Date(report.createdAt).toLocaleDateString()}</time>
+                </div>
+                <p className="report-symptoms">{report.symptoms}</p>
+                <p className="report-location">
+                  {report.ward}, {report.location}
+                </p>
+                {report.possibleCause && (
+                  <p className="advisory">
+                    <strong>Possible cause:</strong> {report.possibleCause}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+
+          <p className="disclaimer">
+            Reports are community observations, not confirmed diagnoses.
+          </p>
+        </section>
+      </section>
+
+      <footer className="footer">
+        <span>Shamba Alert</span>
+        <span>Supporting healthier harvests, together.</span>
+      </footer>
+    </main>
+  );
+}
+
+export default App;
