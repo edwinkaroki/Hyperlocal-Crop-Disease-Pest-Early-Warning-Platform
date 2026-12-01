@@ -39,7 +39,11 @@ export class CropReportsService {
     });
   }
 
-  async findAll() {
+  async findAll(ward?: string) {
+    if (ward) {
+      return db.orm.public.CropReport.where({ ward }).all();
+    }
+
     return db.orm.public.CropReport.all();
   }
 }
