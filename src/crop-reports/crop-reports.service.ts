@@ -1,6 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { db } from '../prisma/db.js';
+function suggestCause(crop: string, symptoms: string): string | null {
+  const cropName = crop.toLowerCase();
+  const signs = symptoms.toLowerCase();
 
+  if (
+    cropName.includes('potato') &&
+    (signs.includes('dark spots') || signs.includes('brown spots'))
+  ) {
+    return 'Possible potato blight; ask an agricultural extension officer to confirm.';
+  }
+
+  if (
+    cropName.includes('maize') &&
+    (signs.includes('shot holes') || signs.includes('chewed leaves'))
+  ) {
+    return 'Possible fall armyworm damage; inspect plants and seek local agricultural advice.';
+  }
+
+  return null;
+}
+//handles business logic
 @Injectable()
 export class CropReportsService {
   async create(data: {
@@ -9,7 +29,13 @@ export class CropReportsService {
     location: string;
     possibleCause?: string;
   }) {
-    return db.orm.public.CropReport.create(data);
+    //Match the reported crop and symptoms to preliminary advisory rule.
+    const possibleCause = suggestCause(data.crop, data.symptoms);
+
+    return db.orm.public.CropReport.create({
+      ...data,
+      possibleCause: possibleCause ?? data.possibleCause,
+    });
   }
 
   async findAll() {
