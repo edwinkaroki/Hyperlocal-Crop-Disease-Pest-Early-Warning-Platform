@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { db } from '../prisma/db.js';
 function suggestCause(crop: string, symptoms: string): string | null {
   const cropName = crop.toLowerCase();
@@ -45,5 +45,14 @@ export class CropReportsService {
     }
 
     return db.orm.public.CropReport.all();
+  }
+  async remove(id: number) {
+    const deleted = await db.orm.public.CropReport.where({ id }).delete();
+
+    if (!deleted) {
+      throw new NotFoundException(`Crop report ${id} was not found.`);
+    }
+
+    return { message: 'Crop report deleted.', id: deleted.id };
   }
 }

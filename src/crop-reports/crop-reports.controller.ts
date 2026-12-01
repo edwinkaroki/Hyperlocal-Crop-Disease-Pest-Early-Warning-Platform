@@ -5,6 +5,9 @@ import {
   Get,
   Post,
   Query,
+  Delete,
+  Param,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { CropReportsService } from './crop-reports.service.js';
 
@@ -67,5 +70,9 @@ export class CropReportsController {
   @Get()
   findAll(@Query('ward') ward?: string) {
     return this.cropReportsService.findAll(ward);
+  }
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.cropReportsService.remove(id);
   }
 }

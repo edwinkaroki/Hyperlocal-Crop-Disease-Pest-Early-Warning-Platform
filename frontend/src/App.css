@@ -458,3 +458,18 @@ textarea {
     flex: 1;
   }
 }
+.delete-button {
+  margin-top: 12px;
+  padding: 8px 11px;
+  border: 1px solid #ecd4cf;
+  border-radius: 8px;
+  background: #fff8f6;
+  color: #9b4433;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.delete-button:hover {
+  background: #fff0ec;
+}

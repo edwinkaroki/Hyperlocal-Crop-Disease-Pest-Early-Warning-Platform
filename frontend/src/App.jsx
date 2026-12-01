@@ -80,6 +80,34 @@ function App() {
     loadReports(wardFilter.trim());
   }
 
+  async function handleDelete(report) {
+  const confirmed = window.confirm(
+    `Delete the ${report.crop} report from ${report.ward}? This cannot be undone.`,
+  );
+
+  if (!confirmed) return;
+
+  setError('');
+  setMessage('');
+
+  try {
+    const response = await fetch(`/api/crop-reports/${report.id}`, {
+      method: 'DELETE',
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || 'Could not delete the report.');
+    }
+
+    setMessage('Report deleted.');
+    await loadReports(wardFilter);
+  } catch (err) {
+    setError(err.message || 'Could not connect to the server.');
+  }
+}
+
   return (
     <main className="page-shell">
       <header className="topbar">
@@ -241,6 +269,13 @@ function App() {
                     <strong>Possible cause:</strong> {report.possibleCause}
                   </p>
                 )}
+                <button
+  className="delete-button"
+  type="button"
+  onClick={() => handleDelete(report)}
+>
+  Delete report
+</button>
               </article>
             ))}
           </div>
