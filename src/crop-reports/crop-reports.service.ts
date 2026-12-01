@@ -17,7 +17,15 @@ function suggestCause(crop: string, symptoms: string): string | null {
   ) {
     return 'Possible fall armyworm damage; inspect plants and seek local agricultural advice.';
   }
-
+  if (
+    cropName.includes('coffee') &&
+    (signs.includes('dark sunken patches') ||
+      signs.includes('dark sunken spots') ||
+      signs.includes('black shrivelled berries') ||
+      signs.includes('brown blotches on flowers'))
+  ) {
+    return 'Possible coffee berry disease; ask an agricultural extension officer to confirm.';
+  }
   return null;
 }
 //handles business logic

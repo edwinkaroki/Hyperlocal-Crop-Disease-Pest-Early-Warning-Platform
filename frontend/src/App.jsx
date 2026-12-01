@@ -81,32 +81,32 @@ function App() {
   }
 
   async function handleDelete(report) {
-  const confirmed = window.confirm(
-    `Delete the ${report.crop} report from ${report.ward}? This cannot be undone.`,
-  );
+    const confirmed = window.confirm(
+      `Delete the ${report.crop} report from ${report.ward}? This cannot be undone.`,
+    );
 
-  if (!confirmed) return;
+    if (!confirmed) return;
 
-  setError('');
-  setMessage('');
+    setError('');
+    setMessage('');
 
-  try {
-    const response = await fetch(`/api/crop-reports/${report.id}`, {
-      method: 'DELETE',
-    });
+    try {
+      const response = await fetch(`/api/crop-reports/${report.id}`, {
+        method: 'DELETE',
+      });
 
-    const result = await response.json();
+      const result = await response.json();
 
-    if (!response.ok) {
-      throw new Error(result.message || 'Could not delete the report.');
+      if (!response.ok) {
+        throw new Error(result.message || 'Could not delete the report.');
+      }
+
+      setMessage('Report deleted.');
+      await loadReports(wardFilter);
+    } catch (err) {
+      setError(err.message || 'Could not connect to the server.');
     }
-
-    setMessage('Report deleted.');
-    await loadReports(wardFilter);
-  } catch (err) {
-    setError(err.message || 'Could not connect to the server.');
   }
-}
 
   return (
     <main className="page-shell">
@@ -121,7 +121,11 @@ function App() {
       <section className="hero">
         <div className="hero-copy">
           <p className="eyebrow">EARLY WARNING FOR FARMERS</p>
-          <h1>Spot a crop problem?<br /><span>Report it early.</span></h1>
+          <h1>
+            Spot a crop problem?
+            <br />
+            <span>Report it early.</span>
+          </h1>
           <p className="hero-description">
             Share what you’re seeing in your field and check reports from
             farmers in your ward.
@@ -138,7 +142,11 @@ function App() {
           <div className="field field-front" />
           <div className="sprout sprout-one">✦</div>
           <div className="sprout sprout-two">✦</div>
-          <div className="art-label">GROW<br />TOGETHER</div>
+          <div className="art-label">
+            GROW
+            <br />
+            TOGETHER
+          </div>
         </div>
       </section>
 
@@ -155,14 +163,18 @@ function App() {
           <form onSubmit={handleSubmit}>
             <label>
               Crop
-              <input
-                name="crop"
-                value={form.crop}
-                onChange={handleChange}
-                placeholder="e.g. Potato"
-                maxLength={500}
-                required
-              />
+              <select
+  name="crop"
+  value={form.crop}
+  onChange={handleChange}
+  required
+>
+  <option value="">Choose a crop</option>
+  <option value="potato">Potato</option>
+  <option value="maize">Maize</option>
+  <option value="coffee">Coffee</option>
+  <option value="other">Other</option>
+</select>
             </label>
 
             <label>
@@ -176,6 +188,9 @@ function App() {
                 maxLength={500}
                 required
               />
+              <p className="field-hint">
+  For coffee, mention dark sunken spots on berries or dark blotches on flowers.
+</p>
             </label>
 
             <div className="form-row">
@@ -234,7 +249,9 @@ function App() {
                 onChange={(event) => setWardFilter(event.target.value)}
                 placeholder="Enter a ward"
               />
-              <button className="filter-button" type="submit">Filter</button>
+              <button className="filter-button" type="submit">
+                Filter
+              </button>
               <button
                 className="clear-button"
                 type="button"
@@ -270,12 +287,12 @@ function App() {
                   </p>
                 )}
                 <button
-  className="delete-button"
-  type="button"
-  onClick={() => handleDelete(report)}
->
-  Delete report
-</button>
+                  className="delete-button"
+                  type="button"
+                  onClick={() => handleDelete(report)}
+                >
+                  Delete report
+                </button>
               </article>
             ))}
           </div>
