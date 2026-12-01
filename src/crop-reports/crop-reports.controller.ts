@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Post,
+  Query,
 } from '@nestjs/common';
 import { CropReportsService } from './crop-reports.service.js';
 
@@ -64,7 +65,7 @@ export class CropReportsController {
   }
 
   @Get()
-  findAll() {
-    return this.cropReportsService.findAll();
+  findAll(@Query('ward') ward?: string) {
+    return this.cropReportsService.findAll(ward);
   }
 }
