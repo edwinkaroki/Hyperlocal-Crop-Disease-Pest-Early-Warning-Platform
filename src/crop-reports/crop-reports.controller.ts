@@ -1,4 +1,10 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Post,
+} from '@nestjs/common';
 import { CropReportsService } from './crop-reports.service.js';
 
 @Controller('crop-reports')
@@ -9,14 +15,52 @@ export class CropReportsController {
   create(
     @Body()
     body: {
-      crop: string;
-      symptoms: string;
-      location: string;
-      ward: string;
-      possibleCause?: string;
+      crop?: unknown;
+      symptoms?: unknown;
+      location?: unknown;
+      ward?: unknown;
+      possibleCause?: unknown;
     },
   ) {
-    return this.cropReportsService.create(body);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new BadRequestException('Request body must be a JSON object.');
+    }
+
+    const requiredFields = ['crop', 'symptoms', 'location', 'ward'] as const;
+    const invalidFields = requiredFields.filter((field) => {
+      const value = body[field];
+      return (
+        typeof value !== 'string' ||
+        value.trim().length === 0 ||
+        value.trim().length > 500
+      );
+    });
+
+    if (invalidFields.length > 0) {
+      throw new BadRequestException(
+        `${invalidFields.join(', ')} must be non-empty strings no longer than 500 characters.`,
+      );
+    }
+
+    if (
+      body.possibleCause !== undefined &&
+      (typeof body.possibleCause !== 'string' ||
+        body.possibleCause.trim().length > 500)
+    ) {
+      throw new BadRequestException(
+        'possibleCause must be a string no longer than 500 characters.',
+      );
+    }
+
+    return this.cropReportsService.create({
+      crop: (body.crop as string).trim(),
+      symptoms: (body.symptoms as string).trim(),
+      location: (body.location as string).trim(),
+      ward: (body.ward as string).trim(),
+      ...(typeof body.possibleCause === 'string'
+        ? { possibleCause: body.possibleCause.trim() }
+        : {}),
+    });
   }
 
   @Get()
