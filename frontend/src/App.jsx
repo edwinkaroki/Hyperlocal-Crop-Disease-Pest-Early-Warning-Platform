@@ -6,6 +6,7 @@ const emptyForm = {
   symptoms: '',
   location: '',
   ward: '',
+  possibleCause: '',
 };
 
 function App() {
@@ -15,10 +16,13 @@ function App() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-const [alerts, setAlerts] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+   const [photo, setPhoto] = useState(null);
+    const [analyzingPhoto, setAnalyzingPhoto] = useState(false);
   async function loadReports(ward = '') {
     setLoading(true);
     setError('');
+    
 
     try {
       const query = ward ? `?ward=${encodeURIComponent(ward)}` : '';
@@ -40,19 +44,19 @@ const [alerts, setAlerts] = useState([]);
     loadReports();
     loadAlerts();
   }, []);
-async function loadAlerts() {
-  try {
-    const response = await fetch('/api/crop-reports/alerts');
+  async function loadAlerts() {
+    try {
+      const response = await fetch('/api/crop-reports/alerts');
 
-    if (!response.ok) {
-      throw new Error('Could not load local signals.');
+      if (!response.ok) {
+        throw new Error('Could not load local signals.');
+      }
+
+      setAlerts(await response.json());
+    } catch (err) {
+      setError(err.message || 'Could not connect to the server.');
     }
-
-    setAlerts(await response.json());
-  } catch (err) {
-    setError(err.message || 'Could not connect to the server.');
   }
-}
   function handleChange(event) {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
@@ -120,7 +124,75 @@ async function loadAlerts() {
       setError(err.message || 'Could not connect to the server.');
     }
   }
+  function handlePhotoChange(event) {
+    const selectedPhoto = event.target.files?.[0];
 
+    if (!selectedPhoto) return;
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+    if (!allowedTypes.includes(selectedPhoto.type)) {
+      setError('Choose a JPEG, PNG, or WebP photo.');
+      setPhoto(null);
+      return;
+    }
+
+    if (selectedPhoto.size > 5 * 1024 * 1024) {
+      setError('The photo must be 5 MB or smaller.');
+      setPhoto(null);
+      return;
+    }
+
+    setError('');
+    setPhoto(selectedPhoto);
+  }
+
+  async function handleAnalyzePhoto() {
+    if (!photo) {
+      setError('Choose a plant photo first.');
+      return;
+    }
+
+    setError('');
+    setMessage('');
+    setAnalyzingPhoto(true);
+
+    try {
+      const photoData = new FormData();
+      photoData.append('photo', photo);
+
+      const response = await fetch('/api/crop-reports/analyze-photo', {
+        method: 'POST',
+        body: photoData,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Could not analyze the photo.');
+      }
+
+      const cropText = String(result.crop || '').toLowerCase();
+      const supportedCrop = ['potato', 'maize', 'coffee'].find((crop) =>
+        cropText.includes(crop),
+      );
+
+      setForm((current) => ({
+        ...current,
+        crop: supportedCrop || current.crop,
+        symptoms: result.symptoms || current.symptoms,
+        possibleCause: result.possibleCause || '',
+      }));
+
+      setMessage(
+        'Photo suggestion ready. Review and edit it before submitting.',
+      );
+    } catch (err) {
+      setError(err.message || 'Could not connect to the server.');
+    } finally {
+      setAnalyzingPhoto(false);
+    }
+  }
   return (
     <main className="page-shell">
       <header className="topbar">
@@ -168,12 +240,39 @@ async function loadAlerts() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">FIELD REPORT</p>
-              <h2>Tell us what you see</h2>
+              <h2>Let AI take a first look</h2>
+              <p className="form-intro">
+                Take or upload a plant photo and get a possible issue suggestion.
+                Review it or enter the details yourself.
+              </p>
             </div>
             <span className="step-badge">01</span>
           </div>
 
           <form onSubmit={handleSubmit}>
+            <div className="photo-assist">
+              <label htmlFor="plant-photo">
+                Take or choose a plant photo
+                <input
+                  id="plant-photo"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  onChange={handlePhotoChange}
+                />
+              </label>
+
+              {photo && <p className="field-hint">Selected: {photo.name}</p>}
+
+              <button
+                className="filter-button"
+                type="button"
+                onClick={handleAnalyzePhoto}
+                disabled={!photo || analyzingPhoto}
+              >
+                {analyzingPhoto ? 'Checking photo…' : 'Suggest from photo'}
+              </button>
+            </div>
             <label>
               Crop
               <select
@@ -206,7 +305,17 @@ async function loadAlerts() {
                 blotches on flowers.
               </p>
             </label>
-
+<label>
+  Possible issue suggestion (review or edit)
+  <textarea
+    name="possibleCause"
+    value={form.possibleCause}
+    onChange={handleChange}
+    placeholder="A photo suggestion will appear here; you can also type one"
+    rows="2"
+    maxLength={500}
+  />
+</label>
             <div className="form-row">
               <label>
                 Town or area
@@ -263,7 +372,7 @@ async function loadAlerts() {
                 onChange={(event) => setWardFilter(event.target.value)}
                 placeholder="Enter a ward"
               />
-              <button className="filter-button" type="submit">
+              <button className="primary-button" type="submit">
                 Filter
               </button>
               <button
@@ -278,29 +387,31 @@ async function loadAlerts() {
               </button>
             </div>
           </form>
-{alerts.length > 0 && (
-  <section className="alert-panel" aria-live="polite">
-    <div className="alert-heading">
-      <span>EARLY WARNING</span>
-      <strong>{alerts.length} local signals</strong>
-    </div>
+          {alerts.length > 0 && (
+            <section className="alert-panel" aria-live="polite">
+              <div className="alert-heading">
+                <span>EARLY WARNING</span>
+                <strong>{alerts.length} local signals</strong>
+              </div>
 
-    {alerts.map((alert) => (
-      <article
-        className="alert-item"
-        key={`${alert.crop}-${alert.ward}`}
-      >
-        <strong>{alert.crop} reports in {alert.ward}</strong>
-        <p>{alert.count} reports in the last 7 days</p>
-        {alert.possibleCause && <p>{alert.possibleCause}</p>}
-      </article>
-    ))}
+              {alerts.map((alert) => (
+                <article
+                  className="alert-item"
+                  key={`${alert.crop}-${alert.ward}`}
+                >
+                  <strong>
+                    {alert.crop} reports in {alert.ward}
+                  </strong>
+                  <p>{alert.count} reports in the last 7 days</p>
+                  {alert.possibleCause && <p>{alert.possibleCause}</p>}
+                </article>
+              ))}
 
-    <p className="alert-note">
-      These are community signals, not confirmed outbreaks.
-    </p>
-  </section>
-)}
+              <p className="alert-note">
+                These are community signals, not confirmed outbreaks.
+              </p>
+            </section>
+          )}
           {loading && <p className="empty-state">Loading reports…</p>}
           {!loading && reports.length === 0 && (
             <p className="empty-state">No reports found for this ward yet.</p>

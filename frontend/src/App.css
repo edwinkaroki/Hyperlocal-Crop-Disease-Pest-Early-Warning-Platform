@@ -9,11 +9,16 @@
 }
 
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   height: 82px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid #e7e9df;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
 }
 
 .brand {
@@ -276,6 +281,42 @@ textarea {
 
 .primary-button span {
   margin-left: 8px;
+}
+select {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 12px 40px 12px 13px;
+  border: 1px solid #dfe5d9;
+  border-radius: 10px;
+  background-color: #fcfdfb;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #557a4c 50%),
+    linear-gradient(135deg, #557a4c 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 20px,
+    calc(100% - 13px) 20px;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+  color: #233128;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+
+select:hover {
+  border-color: #89a66b;
+}
+
+select:focus {
+  border-color: #89a66b;
+  box-shadow: 0 0 0 3px rgba(137, 166, 107, 0.15);
+}
+
+select:invalid {
+  color: #788276;
 }
 
 .form-footnote,
