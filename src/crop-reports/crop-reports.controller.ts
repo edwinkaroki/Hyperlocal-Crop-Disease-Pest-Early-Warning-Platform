@@ -66,7 +66,10 @@ export class CropReportsController {
         : {}),
     });
   }
-
+  @Get('alerts')
+  findAlerts() {
+    return this.cropReportsService.findAlerts();
+  }
   @Get()
   findAll(@Query('ward') ward?: string) {
     return this.cropReportsService.findAll(ward);

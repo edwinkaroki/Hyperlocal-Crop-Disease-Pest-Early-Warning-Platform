@@ -15,7 +15,7 @@ function App() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
+const [alerts, setAlerts] = useState([]);
   async function loadReports(ward = '') {
     setLoading(true);
     setError('');
@@ -38,8 +38,21 @@ function App() {
 
   useEffect(() => {
     loadReports();
+    loadAlerts();
   }, []);
+async function loadAlerts() {
+  try {
+    const response = await fetch('/api/crop-reports/alerts');
 
+    if (!response.ok) {
+      throw new Error('Could not load local signals.');
+    }
+
+    setAlerts(await response.json());
+  } catch (err) {
+    setError(err.message || 'Could not connect to the server.');
+  }
+}
   function handleChange(event) {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
@@ -164,17 +177,17 @@ function App() {
             <label>
               Crop
               <select
-  name="crop"
-  value={form.crop}
-  onChange={handleChange}
-  required
->
-  <option value="">Choose a crop</option>
-  <option value="potato">Potato</option>
-  <option value="maize">Maize</option>
-  <option value="coffee">Coffee</option>
-  <option value="other">Other</option>
-</select>
+                name="crop"
+                value={form.crop}
+                onChange={handleChange}
+                required
+              >
+                <option value="">Choose a crop</option>
+                <option value="potato">Potato</option>
+                <option value="maize">Maize</option>
+                <option value="coffee">Coffee</option>
+                <option value="other">Other</option>
+              </select>
             </label>
 
             <label>
@@ -189,8 +202,9 @@ function App() {
                 required
               />
               <p className="field-hint">
-  For coffee, mention dark sunken spots on berries or dark blotches on flowers.
-</p>
+                For coffee, mention dark sunken spots on berries or dark
+                blotches on flowers.
+              </p>
             </label>
 
             <div className="form-row">
@@ -264,7 +278,29 @@ function App() {
               </button>
             </div>
           </form>
+{alerts.length > 0 && (
+  <section className="alert-panel" aria-live="polite">
+    <div className="alert-heading">
+      <span>EARLY WARNING</span>
+      <strong>{alerts.length} local signals</strong>
+    </div>
 
+    {alerts.map((alert) => (
+      <article
+        className="alert-item"
+        key={`${alert.crop}-${alert.ward}`}
+      >
+        <strong>{alert.crop} reports in {alert.ward}</strong>
+        <p>{alert.count} reports in the last 7 days</p>
+        {alert.possibleCause && <p>{alert.possibleCause}</p>}
+      </article>
+    ))}
+
+    <p className="alert-note">
+      These are community signals, not confirmed outbreaks.
+    </p>
+  </section>
+)}
           {loading && <p className="empty-state">Loading reports…</p>}
           {!loading && reports.length === 0 && (
             <p className="empty-state">No reports found for this ward yet.</p>

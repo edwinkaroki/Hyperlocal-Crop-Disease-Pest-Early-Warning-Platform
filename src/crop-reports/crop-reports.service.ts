@@ -54,6 +54,43 @@ export class CropReportsService {
 
     return db.orm.public.CropReport.all();
   }
+  async findAlerts() {
+    const reports = await db.orm.public.CropReport.all();
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const recentReports = reports.filter(
+      (report) => new Date(report.createdAt) >= sevenDaysAgo,
+    );
+
+    const groups = new Map<
+      string,
+      {
+        crop: string;
+        ward: string;
+        count: number;
+        possibleCause: string | null;
+      }
+    >();
+
+    for (const report of recentReports) {
+      const key = `${report.crop.toLowerCase()}|${report.ward.toLowerCase()}`;
+      const group = groups.get(key);
+
+      if (group) {
+        group.count += 1;
+      } else {
+        groups.set(key, {
+          crop: report.crop,
+          ward: report.ward,
+          count: 1,
+          possibleCause: report.possibleCause,
+        });
+      }
+    }
+
+    return [...groups.values()].filter((group) => group.count >= 3);
+  }
   async remove(id: number) {
     const deleted = await db.orm.public.CropReport.where({ id }).delete();
 

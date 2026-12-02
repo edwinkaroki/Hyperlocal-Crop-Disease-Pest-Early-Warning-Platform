@@ -473,3 +473,44 @@ textarea {
 .delete-button:hover {
   background: #fff0ec;
 }
+.field-hint {
+  margin: -10px 0 17px;
+  color: #7a8478;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.alert-panel {
+  margin: 14px 0;
+  padding: 15px;
+  border: 1px solid #ead8a8;
+  border-radius: 13px;
+  background: #fff9e9;
+  color: #5d5134;
+}
+
+.alert-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: #775e25;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.alert-item {
+  padding: 10px 0;
+  border-top: 1px solid #f0e5c9;
+  font-size: 13px;
+}
+
+.alert-item p {
+  margin: 5px 0 0;
+  line-height: 1.45;
+}
+
+.alert-note {
+  margin-top: 8px;
+  color: #7a7059;
+  font-size: 11px;
+}
