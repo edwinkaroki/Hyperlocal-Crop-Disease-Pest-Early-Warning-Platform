@@ -1,5 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { db } from '../prisma/db.js';
+import { GoogleGenAI, Type } from '@google/genai';
+import type { Express } from 'express';
 function suggestCause(crop: string, symptoms: string): string | null {
   const cropName = crop.toLowerCase();
   const signs = symptoms.toLowerCase();
@@ -31,6 +37,70 @@ function suggestCause(crop: string, symptoms: string): string | null {
 //handles business logic
 @Injectable()
 export class CropReportsService {
+  async analyzePhoto(file: Express.Multer.File) {
+    const apiKey = process.env['GEMINI_API_KEY'];
+
+    if (!apiKey) {
+      throw new InternalServerErrorException(
+        'Gemini API key is not configured.',
+      );
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              text: `Look at this plant photo and draft a crop report.
+Describe only visible symptoms. Suggest a possible crop issue only when there is enough visual evidence.
+Do not claim certainty or recommend pesticides. If the crop or issue is unclear, say so.
+Return crop, symptoms, and possibleCause as short strings. The farmer will review your draft.`,
+            },
+            {
+              inlineData: {
+                mimeType: file.mimetype,
+                data: file.buffer.toString('base64'),
+              },
+            },
+          ],
+        },
+      ],
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            crop: { type: Type.STRING },
+            symptoms: { type: Type.STRING },
+            possibleCause: { type: Type.STRING },
+          },
+          required: ['crop', 'symptoms', 'possibleCause'],
+        },
+      },
+    });
+
+    try {
+      const draft = JSON.parse(response.text ?? '');
+
+      if (
+        typeof draft.crop !== 'string' ||
+        typeof draft.symptoms !== 'string' ||
+        typeof draft.possibleCause !== 'string'
+      ) {
+        throw new Error('Unexpected response format');
+      }
+
+      return draft;
+    } catch {
+      throw new InternalServerErrorException(
+        'Could not read the photo suggestion. Please enter the report manually.',
+      );
+    }
+  }
   async create(data: {
     crop: string;
     symptoms: string;

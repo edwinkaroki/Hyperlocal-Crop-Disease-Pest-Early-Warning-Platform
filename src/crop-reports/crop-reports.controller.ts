@@ -8,12 +8,42 @@ import {
   Delete,
   Param,
   ParseIntPipe,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
 import { CropReportsService } from './crop-reports.service.js';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Express } from 'express';
 
 @Controller('crop-reports')
 export class CropReportsController {
   constructor(private readonly cropReportsService: CropReportsService) {}
+  @Post('analyze-photo')
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_request, file, callback) => {
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+        if (!allowedTypes.includes(file.mimetype)) {
+          callback(
+            new BadRequestException('Upload a JPEG, PNG, or WebP photo.'),
+            false,
+          );
+          return;
+        }
+
+        callback(null, true);
+      },
+    }),
+  )
+  analyzePhoto(@UploadedFile() file?: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('Choose a plant photo first.');
+    }
+
+    return this.cropReportsService.analyzePhoto(file);
+  }
 
   @Post()
   create(
