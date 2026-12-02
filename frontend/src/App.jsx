@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import './App.css';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(
+  /\/+$/,
+  '',
+);
+
 const emptyForm = {
   crop: '',
   symptoms: '',
@@ -26,7 +31,7 @@ function App() {
 
     try {
       const query = ward ? `?ward=${encodeURIComponent(ward)}` : '';
-      const response = await fetch(`/api/crop-reports${query}`);
+      const response = await fetch(`${API_BASE_URL}/crop-reports${query}`);
 
       if (!response.ok) {
         throw new Error('Could not load reports. Please try again.');
@@ -46,7 +51,7 @@ function App() {
   }, []);
   async function loadAlerts() {
     try {
-      const response = await fetch('/api/crop-reports/alerts');
+      const response = await fetch(`${API_BASE_URL}/crop-reports/alerts`);
 
       if (!response.ok) {
         throw new Error('Could not load local signals.');
@@ -68,7 +73,7 @@ function App() {
     setError('');
 
     try {
-      const response = await fetch('/api/crop-reports', {
+      const response = await fetch(`${API_BASE_URL}/crop-reports`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
@@ -108,7 +113,7 @@ function App() {
     setMessage('');
 
     try {
-      const response = await fetch(`/api/crop-reports/${report.id}`, {
+      const response = await fetch(`${API_BASE_URL}/crop-reports/${report.id}`, {
         method: 'DELETE',
       });
 
@@ -161,7 +166,7 @@ function App() {
       const photoData = new FormData();
       photoData.append('photo', photo);
 
-      const response = await fetch('/api/crop-reports/analyze-photo', {
+      const response = await fetch(`${API_BASE_URL}/crop-reports/analyze-photo`, {
         method: 'POST',
         body: photoData,
       });
