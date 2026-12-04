@@ -124,13 +124,16 @@ Return crop, symptoms, and possibleCause as short strings. The farmer will revie
 
     return db.orm.public.CropReport.all();
   }
-  async findAlerts() {
+  async findAlerts(ward?: string) {
     const reports = await db.orm.public.CropReport.all();
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const wardFilter = ward?.trim().toLocaleLowerCase();
 
     const recentReports = reports.filter(
-      (report) => new Date(report.createdAt) >= sevenDaysAgo,
+      (report) =>
+        new Date(report.createdAt) >= sevenDaysAgo &&
+        (!wardFilter || report.ward.trim().toLocaleLowerCase() === wardFilter),
     );
 
     const groups = new Map<
@@ -139,27 +142,55 @@ Return crop, symptoms, and possibleCause as short strings. The farmer will revie
         crop: string;
         ward: string;
         count: number;
-        possibleCause: string | null;
+        possibleCauses: Map<string, { label: string; count: number }>;
+        lastReportedAt: Date;
       }
     >();
 
     for (const report of recentReports) {
       const key = `${report.crop.toLowerCase()}|${report.ward.toLowerCase()}`;
       const group = groups.get(key);
+      const reportDate = new Date(report.createdAt);
 
       if (group) {
         group.count += 1;
+        if (reportDate > group.lastReportedAt) group.lastReportedAt = reportDate;
       } else {
         groups.set(key, {
           crop: report.crop,
           ward: report.ward,
           count: 1,
-          possibleCause: report.possibleCause,
+          possibleCauses: new Map(),
+          lastReportedAt: reportDate,
+        });
+      }
+
+      const possibleCause = report.possibleCause?.trim();
+      if (possibleCause) {
+        const causeCounts = groups.get(key)!.possibleCauses;
+        const causeKey = possibleCause.toLocaleLowerCase();
+        const existing = causeCounts.get(causeKey);
+        causeCounts.set(causeKey, {
+          label: existing?.label ?? possibleCause,
+          count: (existing?.count ?? 0) + 1,
         });
       }
     }
 
-    return [...groups.values()].filter((group) => group.count >= 3);
+    return [...groups.values()]
+      .filter((group) => group.count >= 3)
+      .map(({ possibleCauses, lastReportedAt, ...group }) => {
+        const causes = [...possibleCauses.values()];
+        const sharedCause =
+          causes.length === 1 && causes[0].count === group.count
+            ? causes[0].label
+            : null;
+        return {
+          ...group,
+          possibleCause: sharedCause,
+          lastReportedAt: lastReportedAt.toISOString(),
+        };
+      });
   }
   async remove(id: number) {
     const deleted = await db.orm.public.CropReport.where({ id }).delete();

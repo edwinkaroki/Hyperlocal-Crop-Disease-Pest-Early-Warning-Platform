@@ -97,8 +97,8 @@ export class CropReportsController {
     });
   }
   @Get('alerts')
-  findAlerts() {
-    return this.cropReportsService.findAlerts();
+  findAlerts(@Query('ward') ward?: string) {
+    return this.cropReportsService.findAlerts(ward);
   }
   @Get()
   findAll(@Query('ward') ward?: string) {
